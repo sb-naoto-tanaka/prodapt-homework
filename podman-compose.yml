@@ -1,0 +1,25 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15
+    container_name: doctor_saas_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: postgres
+      TZ: Asia/Tokyo # Timezone to JST(Japan Standard Time)
+      PGTZ: Asia/Tokyo # Timezone to JST(Japan Standard Time)
+    ports:
+      - 5434:5432
+    volumes:
+      - doctor_saas_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sample_user -d sample_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  doctor_saas_db_data:
+    driver: local

@@ -1,0 +1,24 @@
+{
+    // Test-related settings
+    "python.testing.pytestEnabled": true,
+    "python.testing.unittestEnabled": false,
+    "python.testing.nosetestsEnabled": false,
+    "python.testing.pytestArgs": [
+        "tests"
+    ],
+    // Avoid noisy auto-discovery runs on every save
+    "python.testing.autoTestDiscoverOnSaveEnabled": false,
+
+    // Formatter and editor settings for Python files
+    "[python]": {
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+        },
+        "editor.defaultFormatter": "charliermarsh.ruff"
+    },
+    "conventionalCommits.scopes": [
+        "backend"
+    ]
+}

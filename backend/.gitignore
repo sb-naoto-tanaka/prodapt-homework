@@ -1,0 +1,11 @@
+.DS_Store
+*/.DS_Store
+*__pycache__
+*/*.pyc
+.coverage
+*htmlcov
+.pytest_cache
+log
+.env
+.venv
+*.egg-info
