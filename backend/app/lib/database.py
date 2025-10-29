@@ -1,5 +1,3 @@
-"""Database configuration and connection management."""
-
 import os
 
 from dotenv import load_dotenv
@@ -11,7 +9,7 @@ load_dotenv()
 
 # Database configuration
 DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql+asyncpg://postgres:password@localhost:5434/postgres"
+    "DATABASE_URL", "postgresql://postgres:password@localhost:5434/postgres"
 )
 
 

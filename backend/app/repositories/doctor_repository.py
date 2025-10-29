@@ -1,5 +1,3 @@
-"""Repository for doctor database operations."""
-
 from typing import Optional
 
 from lib.auth import hash_password
@@ -8,8 +6,6 @@ from sqlalchemy.orm import Session
 
 
 class DoctorRepository:
-    """Repository for doctor database operations."""
-
     def __init__(self, db: Session):
         self.db = db
 

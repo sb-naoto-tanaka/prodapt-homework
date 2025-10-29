@@ -19,6 +19,7 @@
         "editor.defaultFormatter": "charliermarsh.ruff"
     },
     "conventionalCommits.scopes": [
-        "backend"
+        "backend",
+        "front/backend"
     ]
 }

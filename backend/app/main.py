@@ -3,7 +3,11 @@ import logging
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from routers.appointment_router import router as appointment_router
 from routers.auth_router import router as auth_router
+from routers.availability_router import router as availability_router
+from routers.availability_slots_router import router as availability_slots_router
+from routers.blocked_periods_router import router as blocked_periods_router
 from routers.doctor_router import router as doctor_router
 
 load_dotenv()
@@ -31,6 +35,10 @@ app.add_middleware(
 # Include routers
 app.include_router(auth_router)
 app.include_router(doctor_router)
+app.include_router(appointment_router)
+app.include_router(availability_router)
+app.include_router(availability_slots_router)
+app.include_router(blocked_periods_router)
 
 
 if __name__ == "__main__":

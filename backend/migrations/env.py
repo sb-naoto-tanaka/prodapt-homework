@@ -25,18 +25,6 @@ from app.lib.database import Base, get_database_url  # noqa: E402
 target_metadata = Base.metadata
 
 
-def get_sync_database_url() -> str:
-    """Alembic用に同期ドライバーのURLを取得"""
-    url = get_database_url()
-    # asyncpg -> psycopg2 に変換
-    if "+asyncpg" in url:
-        return url.replace("+asyncpg", "")
-    elif "postgresql://" in url:
-        return url  # すでに同期版
-    else:
-        return url
-
-
 # import all models
 models_path = project_root / "app" / "models"
 if models_path.exists():
@@ -58,7 +46,7 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = get_sync_database_url()
+    url = get_database_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -77,11 +65,10 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    # Alembic用に同期URLを使用
-    sync_url = get_sync_database_url()
+    url = get_database_url()
 
     connectable = engine_from_config(
-        {"sqlalchemy.url": sync_url},
+        {"sqlalchemy.url": url},
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )

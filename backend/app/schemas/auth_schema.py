@@ -8,7 +8,6 @@ class DoctorBase(BaseModel):
 
     name: str
     email: EmailStr
-    timezone: str = "Asia/Tokyo"
 
 
 class DoctorCreate(DoctorBase):

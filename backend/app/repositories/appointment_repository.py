@@ -1,84 +1,13 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional
 
 from models.appointment import Appointment, AppointmentStatus
-from models.availability_slot import AvailabilitySlot
-from models.blocked_period import BlockedPeriod
 from schemas.doctor_schema import (
     AppointmentCreate,
     AppointmentUpdate,
-    AvailabilitySlotCreate,
-    BlockedPeriodCreate,
 )
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
-
-
-class AvailabilitySlotRepository:
-    def __init__(self, db: Session):
-        self.db = db
-
-    def create(
-        self, doctor_id: int, slot_data: AvailabilitySlotCreate
-    ) -> AvailabilitySlot:
-        slot = AvailabilitySlot(doctor_id=doctor_id, **slot_data.model_dump())
-        self.db.add(slot)
-        self.db.commit()
-        self.db.refresh(slot)
-        return slot
-
-    def get_by_doctor_id(self, doctor_id: int) -> List[AvailabilitySlot]:
-        return (
-            self.db.query(AvailabilitySlot)
-            .filter(AvailabilitySlot.doctor_id == doctor_id)
-            .all()
-        )
-
-
-class BlockedPeriodRepository:
-    def __init__(self, db: Session):
-        self.db = db
-
-    def create(self, doctor_id: int, period_data: BlockedPeriodCreate) -> BlockedPeriod:
-        period = BlockedPeriod(doctor_id=doctor_id, **period_data.model_dump())
-        self.db.add(period)
-        self.db.commit()
-        self.db.refresh(period)
-        return period
-
-    def get_by_doctor_id(self, doctor_id: int) -> List[BlockedPeriod]:
-        return (
-            self.db.query(BlockedPeriod)
-            .filter(BlockedPeriod.doctor_id == doctor_id)
-            .all()
-        )
-
-    def get_overlapping_periods(
-        self, doctor_id: int, start_time: datetime, end_time: datetime
-    ) -> List[BlockedPeriod]:
-        return (
-            self.db.query(BlockedPeriod)
-            .filter(
-                and_(
-                    BlockedPeriod.doctor_id == doctor_id,
-                    or_(
-                        and_(
-                            BlockedPeriod.starts_at <= start_time,
-                            BlockedPeriod.ends_at > start_time,
-                        ),
-                        and_(
-                            BlockedPeriod.starts_at < end_time,
-                            BlockedPeriod.ends_at >= end_time,
-                        ),
-                        and_(
-                            BlockedPeriod.starts_at >= start_time,
-                            BlockedPeriod.ends_at <= end_time,
-                        ),
-                    ),
-                )
-            )
-            .all()
-        )
 
 
 class AppointmentRepository:
@@ -160,3 +89,67 @@ class AppointmentRepository:
             )
             .all()
         )
+
+    def get_appointments_with_filters(
+        self,
+        doctor_id: Optional[int],
+        from_date: Optional[date],
+        to_date: Optional[date],
+    ) -> List[Appointment]:
+        """Get appointments with optional filters."""
+        query = self.db.query(Appointment)
+
+        if doctor_id is not None:
+            query = query.filter(Appointment.doctor_id == doctor_id)
+
+        if from_date is not None:
+            query = query.filter(func.date(Appointment.starts_at) >= from_date)
+
+        if to_date is not None:
+            query = query.filter(func.date(Appointment.starts_at) <= to_date)
+
+        return query.all()
+
+    def get_doctor_appointments(
+        self,
+        doctor_id: int,
+        from_date: Optional[date],
+        to_date: Optional[date],
+        status: Optional[str],
+        limit: int,
+        offset: int,
+    ) -> List[Appointment]:
+        """Get appointments for a specific doctor with pagination and filters."""
+        query = self.db.query(Appointment).filter(Appointment.doctor_id == doctor_id)
+
+        if from_date is not None:
+            query = query.filter(func.date(Appointment.starts_at) >= from_date)
+
+        if to_date is not None:
+            query = query.filter(func.date(Appointment.starts_at) <= to_date)
+
+        if status is not None:
+            query = query.filter(Appointment.status == status)
+
+        return query.offset(offset).limit(limit).all()
+
+    def count_doctor_appointments(
+        self,
+        doctor_id: int,
+        from_date: Optional[date],
+        to_date: Optional[date],
+        status: Optional[str],
+    ) -> int:
+        """Count appointments for a specific doctor with filters."""
+        query = self.db.query(Appointment).filter(Appointment.doctor_id == doctor_id)
+
+        if from_date is not None:
+            query = query.filter(func.date(Appointment.starts_at) >= from_date)
+
+        if to_date is not None:
+            query = query.filter(func.date(Appointment.starts_at) <= to_date)
+
+        if status is not None:
+            query = query.filter(Appointment.status == status)
+
+        return query.count()

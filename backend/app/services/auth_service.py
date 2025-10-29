@@ -45,7 +45,7 @@ class AuthService:
 
         # Prepare response
         doctor_response = DoctorResponse(
-            id=doctor.id, name=doctor.name, email=doctor.email, timezone=doctor.timezone
+            id=doctor.id, name=doctor.name, email=doctor.email
         )
 
         login_data = LoginData(
