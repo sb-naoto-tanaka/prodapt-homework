@@ -132,7 +132,7 @@ function DashboardInner() {
                 
                 return (
                   <AppointmentTable 
-                    items={data?.items ?? []} 
+                    items={data?.appointments ?? []} 
                     onRefresh={() => { refetch().catch(console.error); }} 
                   />
                 );

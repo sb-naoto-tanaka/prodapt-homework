@@ -5,6 +5,7 @@ export interface AvailableSlot {
 }
 
 export interface AppointmentRequest {
+  doctor_id: number;
   starts_at: string; // ISO datetime
   ends_at: string;   // ISO datetime
   patient_name: string;

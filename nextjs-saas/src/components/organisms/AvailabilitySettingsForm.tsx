@@ -65,12 +65,17 @@ export function AvailabilitySettingsForm() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Convert time format for API (add :00 if not present)
+      // Convert time format for API - ensure proper time format
       const formattedSlots = slots.map(slot => ({
-        ...slot,
-        start_time: slot.start_time.includes(':00') ? slot.start_time : `${slot.start_time}:00`,
-        end_time: slot.end_time.includes(':00') ? slot.end_time : `${slot.end_time}:00`,
+        weekday: slot.weekday,
+        start_time: slot.start_time.length === 5 ? `${slot.start_time}:00` : slot.start_time,
+        end_time: slot.end_time.length === 5 ? `${slot.end_time}:00` : slot.end_time,
+        slot_minutes: slot.slot_minutes,
       }));
+      
+      console.log('Original slots:', slots);
+      console.log('Formatted slots:', formattedSlots);
+      console.log('JSON string:', JSON.stringify(formattedSlots));
       
       await apiClient.updateMyAvailabilitySlots(formattedSlots);
       alert('Availability slots saved successfully!');
@@ -80,10 +85,6 @@ export function AvailabilitySettingsForm() {
     } finally {
       setSaving(false);
     }
-  };
-
-  const getWeekdayLabel = (weekday: number) => {
-    return WEEKDAY_OPTIONS.find(day => day.value === weekday)?.label || `Day ${weekday}`;
   };
 
   if (loading) {
@@ -117,12 +118,12 @@ export function AvailabilitySettingsForm() {
             </TableHeader>
             <TableBody>
               {slots.map((slot, index) => (
-                <TableRow key={index}>
+                <TableRow key={`slot-${index}-${slot.weekday}`}>
                   <TableCell>
                     <Select
                       value={slot.weekday.toString()}
                       onValueChange={(value) => 
-                        updateSlot(index, 'weekday', parseInt(value))
+                        updateSlot(index, 'weekday', Number.parseInt(value, 10))
                       }
                     >
                       <SelectTrigger className="w-full">

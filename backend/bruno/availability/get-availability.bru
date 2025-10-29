@@ -1,0 +1,28 @@
+meta {
+  name: Get Doctor Availability
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/availability?doctor_id=1&from=2024-11-01&to=2024-11-30
+  body: none
+  auth: none
+}
+
+tests {
+  test("should get doctor availability", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.have.property("doctor_id");
+    expect(res.getBody().data).to.have.property("slots");
+    expect(res.getBody().data.slots).to.be.an("array");
+    
+    // Check slot structure if any slots exist
+    if (res.getBody().data.slots.length > 0) {
+      const slot = res.getBody().data.slots[0];
+      expect(slot).to.have.property("starts_at");
+      expect(slot).to.have.property("ends_at");
+    }
+  });
+}

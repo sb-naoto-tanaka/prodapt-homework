@@ -1,0 +1,25 @@
+meta {
+  name: Get Doctor Appointments (Auth Required)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/doctor/appointments?from=2024-11-01&to=2024-11-30&limit=50&offset=0
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+tests {
+  test("should get doctor appointments", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.have.property("appointments");
+    expect(res.getBody().data).to.have.property("total");
+    expect(res.getBody().data.appointments).to.be.an("array");
+  });
+}

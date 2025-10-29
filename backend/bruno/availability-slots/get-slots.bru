@@ -1,0 +1,23 @@
+meta {
+  name: Get Availability Slots
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/availability-slots
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+tests {
+  test("should get availability slots", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.be.an("array");
+  });
+}

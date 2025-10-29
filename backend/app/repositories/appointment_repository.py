@@ -14,24 +14,41 @@ class AppointmentRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create(
-        self, doctor_id: int, appointment_data: AppointmentCreate
-    ) -> Appointment:
-        appointment = Appointment(doctor_id=doctor_id, **appointment_data.model_dump())
+    def create(self, appointment_data: AppointmentCreate) -> Appointment:
+        """Create a new appointment."""
+        appointment = Appointment(**appointment_data.model_dump())
         self.db.add(appointment)
         self.db.commit()
         self.db.refresh(appointment)
         return appointment
 
+    def create_legacy(
+        self, doctor_id: int, appointment_data: AppointmentCreate
+    ) -> Appointment:
+        # Legacy method for backward compatibility
+        data_dict = appointment_data.model_dump(exclude={"doctor_id"})
+        appointment = Appointment(doctor_id=doctor_id, **data_dict)
+        self.db.add(appointment)
+        self.db.commit()
+        self.db.refresh(appointment)
+        # Detach from session to avoid serialization issues
+        self.db.expunge(appointment)
+        return appointment
+
     def get_by_id(self, appointment_id: int) -> Optional[Appointment]:
-        return (
+        appointment = (
             self.db.query(Appointment).filter(Appointment.id == appointment_id).first()
         )
+        return appointment
 
     def get_by_doctor_id(self, doctor_id: int) -> List[Appointment]:
-        return (
+        appointments = (
             self.db.query(Appointment).filter(Appointment.doctor_id == doctor_id).all()
         )
+        # Detach from session to avoid serialization issues
+        for appointment in appointments:
+            self.db.expunge(appointment)
+        return appointments
 
     def get_overlapping_appointments(
         self, doctor_id: int, start_time: datetime, end_time: datetime
@@ -78,7 +95,7 @@ class AppointmentRepository:
     def get_appointments_in_range(
         self, doctor_id: int, start_date: datetime, end_date: datetime
     ) -> List[Appointment]:
-        return (
+        appointments = (
             self.db.query(Appointment)
             .filter(
                 and_(
@@ -89,6 +106,7 @@ class AppointmentRepository:
             )
             .all()
         )
+        return appointments
 
     def get_appointments_with_filters(
         self,
@@ -131,7 +149,13 @@ class AppointmentRepository:
         if status is not None:
             query = query.filter(Appointment.status == status)
 
-        return query.offset(offset).limit(limit).all()
+        appointments = query.offset(offset).limit(limit).all()
+
+        # Detach from session to avoid serialization issues
+        for appointment in appointments:
+            self.db.expunge(appointment)
+
+        return appointments
 
     def count_doctor_appointments(
         self,

@@ -30,5 +30,12 @@ async def create_availability_slots(
 ):
     """Create/update availability slots for the authenticated doctor."""
     service = AvailabilitySlotService(db)
+    print(f"Received slots data: {slots_data}")
+    print(f"Doctor ID: {current_doctor.id}")
+
+    # Validate individual slots
+    for i, slot in enumerate(slots_data):
+        print(f"Slot {i}: {slot}")
+
     slots = service.create_or_update_availability_slots(current_doctor.id, slots_data)
     return {"status": "success", "data": slots}

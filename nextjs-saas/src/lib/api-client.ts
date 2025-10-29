@@ -17,17 +17,24 @@ class ApiClient {
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const config: RequestInit = {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
         ...options.headers,
       },
-      ...options,
     };
+
+    console.log('Request config:', config);
+    console.log('Request body:', config.body);
 
     const response = await fetch(url, config);
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      console.error(`API Error ${response.status}:`, errorText);
+      console.error('Request URL:', url);
+      console.error('Request config:', config);
+      throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
     }
 
     return response.json();
@@ -62,6 +69,7 @@ class ApiClient {
   }
 
   async updateMyAvailabilitySlots(slots: AvailabilitySlot[]): Promise<AvailabilitySlot[]> {
+    console.log('updateMyAvailabilitySlots called with:', slots);
     const resp = await this.request<{ status: string; data: AvailabilitySlot[] }>('/availability-slots', {
       method: 'POST',
       headers: this.getAuthHeaders(),
@@ -124,10 +132,12 @@ class ApiClient {
     if (params.limit != null) query.set('limit', String(params.limit));
     if (params.offset != null) query.set('offset', String(params.offset));
 
-    return this.request<DoctorAppointmentsResponse>(`/doctor/appointments?${query.toString()}`, {
+    const resp = await this.request<{ status: string; data: DoctorAppointmentsResponse }>(`/doctor/appointments?${query.toString()}`, {
       method: 'GET',
       headers: this.getAuthHeaders(),
     });
+    
+    return resp.data;
   }
 
   async patchAppointmentStatus(appointmentId: number, update: Partial<Appointment>): Promise<Appointment> {

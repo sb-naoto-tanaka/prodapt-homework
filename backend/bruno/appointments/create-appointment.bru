@@ -1,0 +1,36 @@
+meta {
+  name: Create Appointment (Public)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/appointments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "starts_at": "2024-11-15T10:30:00",
+    "ends_at": "2024-11-15T11:00:00",
+    "patient_name": "田中太郎",
+    "patient_email": "tanaka@example.com"
+  }
+}
+
+tests {
+  test("should create appointment", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.have.property("id");
+    expect(res.getBody().data).to.have.property("starts_at");
+    expect(res.getBody().data).to.have.property("ends_at");
+    expect(res.getBody().data).to.have.property("patient_name");
+    expect(res.getBody().data).to.have.property("patient_email");
+    expect(res.getBody().data).to.have.property("status");
+    
+    // Store appointment ID for other tests
+    bru.setVar("appointmentId", res.getBody().data.id);
+  });
+}

@@ -48,11 +48,11 @@ export default function BookingPage() {
   const [success, setSuccess] = useState(false);
 
   // Load slots (mock or API)
-  const load = async () => {
+  const load = async (fromDate?: string, toDate?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const slots = await getAvailableSlots();
+      const slots = await getAvailableSlots(1, fromDate, toDate);
       setAvailableSlots(slots || []);
     } catch (err) {
       console.error(err);
@@ -63,8 +63,8 @@ export default function BookingPage() {
   };
 
   useEffect(() => {
-    load();
-  }, []);
+    load(startDate, endDate);
+  }, [startDate, endDate]);
 
   // Filter slots within date range
   const filteredByRange = useMemo(() => {
@@ -109,8 +109,8 @@ export default function BookingPage() {
       return;
     }
     setError(null);
-    // For now reload global slots and let filtering handle range
-    await load();
+    // Call API with actual date parameters
+    await load(startDate, endDate);
   };
 
   const handleSelectSlot = (slot: AvailableSlot) => {
@@ -138,13 +138,21 @@ export default function BookingPage() {
     setError(null);
 
     try {
+      // Ensure we're working with JST timezone
       const starts_at = selectedSlot.datetime;
-      const ends = new Date(starts_at);
-      ends.setMinutes(ends.getMinutes() + 30);
+      const startsDate = new Date(starts_at);
+      const endsDate = new Date(startsDate.getTime() + 30 * 60 * 1000); // Add 30 minutes
+      
+      console.log('Selected slot datetime:', starts_at);
+      console.log('Starts date object:', startsDate);
+      console.log('Ends date object:', endsDate);
+      console.log('Starts ISO:', startsDate.toISOString());
+      console.log('Ends ISO:', endsDate.toISOString());
 
       const appointment: AppointmentRequest = {
-        starts_at,
-        ends_at: ends.toISOString(),
+        doctor_id: 1, // Default to doctor ID 1
+        starts_at: startsDate.toISOString(),
+        ends_at: endsDate.toISOString(),
         patient_name: patientName,
         patient_email: patientEmail,
       };
@@ -156,11 +164,11 @@ export default function BookingPage() {
       setSuccess(true);
     } catch (err: unknown) {
       console.error(err);
-      // If backend returns 409 conflict, show specific message and refresh
-      if (err instanceof Error && /status:\s*409/i.test(err.message)) {
-        setError("Selected slot was just taken. Refreshing slots...");
-        await load();
-      } else if (err instanceof Error) {
+        // If backend returns 409 conflict, show specific message and refresh
+        if (err instanceof Error && /status:\s*409/i.test(err.message)) {
+          setError("Selected slot was just taken. Refreshing slots...");
+          await load(startDate, endDate);
+        } else if (err instanceof Error) {
         setError(err.message);
       } else {
         setError("Failed to create appointment.");
@@ -185,7 +193,7 @@ export default function BookingPage() {
                 <p><strong>氏名:</strong> {patientName}</p>
                 <p><strong>メール:</strong> {patientEmail}</p>
               </div>
-              <Button onClick={() => { setSuccess(false); setSelectedSlot(null); load(); }} variant="outline">
+              <Button onClick={() => { setSuccess(false); setSelectedSlot(null); load(startDate, endDate); }} variant="outline">
                 別の予約をする
               </Button>
             </CardContent>

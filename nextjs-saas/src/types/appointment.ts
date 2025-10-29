@@ -13,6 +13,8 @@ export interface Appointment {
 }
 
 export interface DoctorAppointmentsResponse {
-  items: Appointment[];
+  appointments: Appointment[];
   total: number;
+  limit: number;
+  offset: number;
 }

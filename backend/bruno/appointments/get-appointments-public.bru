@@ -1,0 +1,19 @@
+meta {
+  name: Get Appointments (Public)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/appointments?doctor_id=1&from=2024-11-01&to=2024-11-30
+  body: none
+  auth: none
+}
+
+tests {
+  test("should get appointments", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.be.an("array");
+  });
+}

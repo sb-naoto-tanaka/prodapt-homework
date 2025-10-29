@@ -2,32 +2,68 @@ import type { AvailableSlot, AppointmentRequest, AppointmentResponse } from '@/t
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-// For demo purposes, we'll use mock data for available slots
-// In real implementation, this would call GET /doctors/{id}/availability
-export async function getAvailableSlots(doctorId: number = 1): Promise<AvailableSlot[]> {
-  // Mock data for demonstration
-  const mockSlots: AvailableSlot[] = [
-    { date: '2024-10-30', time: '09:00', datetime: '2024-10-30T09:00:00' },
-    { date: '2024-10-30', time: '09:30', datetime: '2024-10-30T09:30:00' },
-    { date: '2024-10-30', time: '10:00', datetime: '2024-10-30T10:00:00' },
-    { date: '2024-10-30', time: '14:00', datetime: '2024-10-30T14:00:00' },
-    { date: '2024-10-30', time: '14:30', datetime: '2024-10-30T14:30:00' },
-    { date: '2024-10-31', time: '09:00', datetime: '2024-10-31T09:00:00' },
-    { date: '2024-10-31', time: '09:30', datetime: '2024-10-31T09:30:00' },
-    { date: '2024-10-31', time: '11:00', datetime: '2024-10-31T11:00:00' },
-  ];
+// Get available slots from the API
+export async function getAvailableSlots(
+  doctorId: number = 1,
+  fromDate?: string,
+  toDate?: string
+): Promise<AvailableSlot[]> {
+  try {
+    // Default to current date + 30 days if not provided
+    const today = new Date();
+    const defaultFrom = fromDate || today.toISOString().split('T')[0];
+    const defaultTo = toDate || new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 500));
-  return mockSlots;
+    const params = new URLSearchParams({
+      doctor_id: doctorId.toString(),
+      from: defaultFrom,
+      to: defaultTo,
+    });
+
+    console.log(`Calling API: ${API_BASE_URL}/availability?${params.toString()}`);
+
+    const response = await fetch(`${API_BASE_URL}/availability?${params.toString()}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('API response:', result);
+
+    // Convert API response to AvailableSlot format
+    const slots: AvailableSlot[] = result.data.slots.map((slot: { starts_at: string; ends_at: string }) => {
+      const startsAt = new Date(slot.starts_at);
+      const date = startsAt.toISOString().split('T')[0];
+      const time = startsAt.toTimeString().slice(0, 5); // HH:MM format
+      
+      return {
+        date,
+        time,
+        datetime: slot.starts_at,
+      };
+    });
+
+    return slots;
+  } catch (error) {
+    console.error('Failed to fetch available slots:', error);
+    // Return empty array instead of throwing to avoid breaking the UI
+    return [];
+  }
 }
 
 export async function createAppointment(
-  appointmentData: AppointmentRequest,
-  doctorId: number = 1
+  appointmentData: AppointmentRequest
 ): Promise<AppointmentResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/doctors/${doctorId}/appointments`, {
+    console.log('Creating appointment:', appointmentData);
+    
+    const response = await fetch(`${API_BASE_URL}/appointments`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -36,10 +72,15 @@ export async function createAppointment(
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      console.error('Create appointment error:', errorText);
+      throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
     }
 
-    return response.json();
+    const result = await response.json();
+    console.log('Appointment created:', result);
+    
+    return result.data;
   } catch (error) {
     console.error('Failed to create appointment:', error);
     throw new Error('Failed to book appointment. Please try again.');

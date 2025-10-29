@@ -13,6 +13,7 @@ class AvailabilitySlot(Base):
     end_time = Column(Time, nullable=False)
     slot_minutes = Column(Integer, nullable=False, default=30)
     created_at = Column(DateTime, nullable=False, default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     # Relationships
     doctor = relationship("Doctor", back_populates="availability_slots")

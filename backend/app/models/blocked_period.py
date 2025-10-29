@@ -12,6 +12,7 @@ class BlockedPeriod(Base):
     ends_at = Column(DateTime, nullable=False)
     reason = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     # Relationships
     doctor = relationship("Doctor", back_populates="blocked_periods")

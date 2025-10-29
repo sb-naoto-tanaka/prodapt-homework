@@ -1,0 +1,57 @@
+meta {
+  name: Create/Update Availability Slots
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/availability-slots
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  [
+    {
+      "weekday": 1,
+      "start_time": "09:00:00",
+      "end_time": "12:00:00",
+      "slot_minutes": 30
+    },
+    {
+      "weekday": 2,
+      "start_time": "13:00:00",
+      "end_time": "17:00:00",
+      "slot_minutes": 30
+    },
+    {
+      "weekday": 3,
+      "start_time": "09:00:00",
+      "end_time": "12:00:00",
+      "slot_minutes": 20
+    }
+  ]
+}
+
+tests {
+  test("should create availability slots", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.be.an("array");
+    expect(res.getBody().data.length).to.be.greaterThan(0);
+    
+    // Check first slot structure
+    if (res.getBody().data.length > 0) {
+      const slot = res.getBody().data[0];
+      expect(slot).to.have.property("id");
+      expect(slot).to.have.property("weekday");
+      expect(slot).to.have.property("start_time");
+      expect(slot).to.have.property("end_time");
+      expect(slot).to.have.property("slot_minutes");
+    }
+  });
+}

@@ -39,6 +39,7 @@ class Appointment(Base):
         Enum(AppointmentStatus), nullable=False, default=AppointmentStatus.SCHEDULED
     )
     created_at = Column(DateTime, nullable=False, default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
     # Relationships
     doctor = relationship("Doctor", back_populates="appointments")

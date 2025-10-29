@@ -1,0 +1,31 @@
+meta {
+  name: Patch Appointment Status (Auth Required)
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/appointments/{{appointmentId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "status": "NO_SHOW"
+  }
+}
+
+tests {
+  test("should patch appointment status", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.have.property("id");
+    expect(res.getBody().data).to.have.property("status");
+    expect(res.getBody().data.status).to.equal("NO_SHOW");
+  });
+}
