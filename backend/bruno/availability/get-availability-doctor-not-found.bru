@@ -1,0 +1,22 @@
+meta {
+  name: Get Availability - Non-existent Doctor
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/availability?doctor_id=99999&from=2024-11-01T00:00:00Z&to=2024-11-07T23:59:59Z
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("should return 422 for non-existent doctor", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

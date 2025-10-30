@@ -1,0 +1,22 @@
+meta {
+  name: Get Availability - Missing From Parameter
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/availability?doctor_id=1&to=2024-11-07T23:59:59Z
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("should return 422 for missing from parameter", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

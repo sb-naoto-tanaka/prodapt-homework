@@ -1,0 +1,28 @@
+meta {
+  name: Create Appointment - Invalid Email
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/appointments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "doctor_id": 1,
+    "starts_at": "2024-11-15T10:30:00Z",
+    "ends_at": "2024-11-15T11:00:00Z",
+    "patient_name": "田中太郎",
+    "patient_email": "invalid-email"
+  }
+}
+
+tests {
+  test("should return 422 for invalid email format", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

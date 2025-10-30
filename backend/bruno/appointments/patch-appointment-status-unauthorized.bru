@@ -1,0 +1,24 @@
+meta {
+  name: Patch Appointment Status - Unauthorized
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/appointments/{{appointmentId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "status": "CANCELLED"
+  }
+}
+
+tests {
+  test("should return 403 for unauthorized request", function() {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().detail).to.be.a("string");
+  });
+}

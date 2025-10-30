@@ -1,7 +1,7 @@
 meta {
   name: Get Doctor Appointments (Auth Required)
   type: http
-  seq: 3
+  seq: 100
 }
 
 get {
@@ -20,6 +20,21 @@ tests {
     expect(res.getBody().status).to.equal("success");
     expect(res.getBody().data).to.have.property("appointments");
     expect(res.getBody().data).to.have.property("total");
+    expect(res.getBody().data).to.have.property("limit");
+    expect(res.getBody().data).to.have.property("offset");
     expect(res.getBody().data.appointments).to.be.an("array");
+    expect(res.getBody().data.total).to.be.a("number");
+    expect(res.getBody().data.limit).to.be.a("number");
+    expect(res.getBody().data.offset).to.be.a("number");
+    
+    // Check appointment structure if any appointments exist
+    if (res.getBody().data.appointments.length > 0) {
+      expect(res.getBody().data.appointments[0]).to.have.property("id");
+      expect(res.getBody().data.appointments[0]).to.have.property("starts_at");
+      expect(res.getBody().data.appointments[0]).to.have.property("ends_at");
+      expect(res.getBody().data.appointments[0]).to.have.property("patient_name");
+      expect(res.getBody().data.appointments[0]).to.have.property("patient_email");
+      expect(res.getBody().data.appointments[0]).to.have.property("status");
+    }
   });
 }

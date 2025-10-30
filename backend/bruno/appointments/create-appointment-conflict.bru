@@ -1,0 +1,30 @@
+meta {
+  name: Create Appointment - Conflict (Duplicate Slot)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/appointments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "doctor_id": 1,
+    "starts_at": "2024-11-15T10:30:00Z",
+    "ends_at": "2024-11-15T11:00:00Z",
+    "patient_name": "佐藤花子",
+    "patient_email": "sato@example.com"
+  }
+}
+
+tests {
+  test("should return 409 for conflicting appointment", function() {
+    // This test assumes the same slot was already booked in create-appointment.bru
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody()).to.have.property("detail");
+    expect(res.getBody().detail).to.be.a("string");
+  });
+}

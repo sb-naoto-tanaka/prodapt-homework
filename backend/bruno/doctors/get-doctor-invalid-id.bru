@@ -1,0 +1,23 @@
+meta {
+  name: Get Doctor - Invalid ID Format
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/doctors/abc
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("should return validation error for invalid doctor id", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody()).to.have.property("detail");
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

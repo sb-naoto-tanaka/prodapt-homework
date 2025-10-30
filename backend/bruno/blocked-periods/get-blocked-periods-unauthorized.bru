@@ -1,0 +1,23 @@
+meta {
+  name: Get Blocked Periods - Unauthorized
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/blocked-periods
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("should return 403 for unauthorized request", function() {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody()).to.have.property("detail");
+    expect(res.getBody().detail).to.be.a("string");
+  });
+}

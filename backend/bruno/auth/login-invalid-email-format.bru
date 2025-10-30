@@ -1,0 +1,25 @@
+meta {
+  name: Login - Invalid Email Format
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "invalid-email-format",
+    "password": "password123"
+  }
+}
+
+tests {
+  test("should return 422 for invalid email format", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

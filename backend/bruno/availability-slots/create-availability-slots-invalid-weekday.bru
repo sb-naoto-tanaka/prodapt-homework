@@ -1,0 +1,34 @@
+meta {
+  name: Create Availability Slots - Invalid Weekday
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/availability-slots
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  [
+    {
+      "weekday": 7,
+      "start_time": "09:00:00",
+      "end_time": "12:00:00",
+      "slot_minutes": 30
+    }
+  ]
+}
+
+tests {
+  test("should return validation error for invalid weekday", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody()).to.have.property("detail");
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

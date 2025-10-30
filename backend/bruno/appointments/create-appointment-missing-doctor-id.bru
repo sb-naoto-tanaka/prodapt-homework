@@ -1,0 +1,27 @@
+meta {
+  name: Create Appointment - Missing Doctor ID
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/appointments
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "starts_at": "2024-11-15T10:30:00Z",
+    "ends_at": "2024-11-15T11:00:00Z",
+    "patient_name": "田中太郎",
+    "patient_email": "tanaka@example.com"
+  }
+}
+
+tests {
+  test("should return 422 for missing doctor_id", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

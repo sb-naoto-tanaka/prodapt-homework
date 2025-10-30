@@ -1,0 +1,31 @@
+meta {
+  name: Create Blocked Period - Invalid Date Format
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/blocked-periods
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "starts_at": "invalid-date",
+    "ends_at": "2024-11-15T16:00:00Z",
+    "reason": "Conference"
+  }
+}
+
+tests {
+  test("should return 422 for invalid date format", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody()).to.have.property("detail");
+    expect(res.getBody().detail).to.be.an("array");
+  });
+}

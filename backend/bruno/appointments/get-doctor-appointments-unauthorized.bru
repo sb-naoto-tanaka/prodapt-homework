@@ -1,0 +1,18 @@
+meta {
+  name: Get Doctor Appointments - Unauthorized
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/doctor/appointments
+  body: none
+  auth: none
+}
+
+tests {
+  test("should return 403 for unauthorized request", function() {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().detail).to.be.a("string");
+  });
+}

@@ -30,5 +30,8 @@ tests {
     expect(res.getBody().data).to.have.property("starts_at");
     expect(res.getBody().data).to.have.property("ends_at");
     expect(res.getBody().data).to.have.property("reason");
+    expect(res.getBody().data.starts_at).to.include("2024-11-15T14:00:00");
+    expect(res.getBody().data.ends_at).to.include("2024-11-15T16:00:00");
+    expect(res.getBody().data.reason).to.equal("Conference attendance");
   });
 }

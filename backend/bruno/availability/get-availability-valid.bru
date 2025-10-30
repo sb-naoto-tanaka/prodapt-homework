@@ -1,0 +1,34 @@
+meta {
+  name: Get Availability - Valid Parameters
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/availability?doctor_id=1&from=2024-11-01&to=2024-11-07
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("should get availability slots", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("success");
+    expect(res.getBody().data).to.have.property("doctor_id");
+    expect(res.getBody().data).to.have.property("slots");
+    expect(res.getBody().data.doctor_id).to.be.a("number");
+    expect(res.getBody().data.slots).to.be.an("array");
+    
+    // Check slot structure if any slots exist
+    if (res.getBody().data.slots.length > 0) {
+      expect(res.getBody().data.slots[0]).to.have.property("starts_at");
+      expect(res.getBody().data.slots[0]).to.have.property("ends_at");
+      expect(res.getBody().data.slots[0].starts_at).to.be.a("string");
+      expect(res.getBody().data.slots[0].ends_at).to.be.a("string");
+    }
+  });
+}

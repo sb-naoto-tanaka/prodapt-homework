@@ -1,0 +1,22 @@
+meta {
+  name: Get Availability Slots - Unauthorized
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/availability-slots
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("should return 403 for unauthorized request", function() {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().detail).to.be.a("string");
+  });
+}

@@ -1,7 +1,7 @@
 meta {
   name: Update Appointment (Auth Required)
   type: http
-  seq: 4
+  seq: 101
 }
 
 put {
@@ -25,7 +25,13 @@ tests {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().status).to.equal("success");
     expect(res.getBody().data).to.have.property("id");
+    expect(res.getBody().data).to.have.property("doctor_id");
+    expect(res.getBody().data).to.have.property("starts_at");
+    expect(res.getBody().data).to.have.property("ends_at");
+    expect(res.getBody().data).to.have.property("patient_name");
+    expect(res.getBody().data).to.have.property("patient_email");
     expect(res.getBody().data).to.have.property("status");
+    expect(res.getBody().data).to.have.property("updated_at");
     expect(res.getBody().data.status).to.equal("COMPLETED");
   });
 }
