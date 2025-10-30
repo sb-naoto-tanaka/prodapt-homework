@@ -5,9 +5,16 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/doctor/appointments?from=2024-11-01&to=2024-11-30&limit=50&offset=0
+  url: {{baseUrl}}/appointments/authorized?from=2024-11-01&to=2025-11-30&limit=50&offset=0
   body: none
   auth: bearer
+}
+
+params:query {
+  from: 2024-11-01
+  to: 2025-11-30
+  limit: 50
+  offset: 0
 }
 
 auth:bearer {

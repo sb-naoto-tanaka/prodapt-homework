@@ -8,7 +8,7 @@ from schemas.doctor_schema import AvailabilitySlotCreate
 from services.availability_slot_service import AvailabilitySlotService
 from sqlalchemy.orm import Session
 
-router = APIRouter()
+router = APIRouter(tags=["availability_slots"])
 
 
 @router.get("/availability-slots", response_model=dict)
@@ -16,7 +16,6 @@ async def get_availability_slots(
     current_doctor: Doctor = Depends(get_current_doctor),
     db: Session = Depends(get_db),
 ):
-    """Get availability slots for the authenticated doctor."""
     service = AvailabilitySlotService(db)
     slots = service.get_availability_slots(current_doctor.id)
     return {"status": "success", "data": slots}
@@ -28,7 +27,6 @@ async def create_availability_slots(
     current_doctor: Doctor = Depends(get_current_doctor),
     db: Session = Depends(get_db),
 ):
-    """Create/update availability slots for the authenticated doctor."""
     service = AvailabilitySlotService(db)
     print(f"Received slots data: {slots_data}")
     print(f"Doctor ID: {current_doctor.id}")

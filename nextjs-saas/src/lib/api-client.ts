@@ -94,15 +94,13 @@ export const apiClient = {
     if (params.from) query.append('from', params.from);
     if (params.to) query.append('to', params.to);
     if (params.status) query.append('status', params.status);
-    if (params.limit) query.append('limit', params.limit.toString());
-    if (params.offset) query.append('offset', params.offset.toString());
 
-    return apiRequest(`/doctor/appointments?${query.toString()}`);
+    return apiRequest(`/appointments/authorized?${query.toString()}`);
   },
 
   async updateAppointmentStatus(id: number, status: string): Promise<Appointment> {
     return apiRequest<Appointment>(`/appointments/${id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify({ status }),
     });
   },

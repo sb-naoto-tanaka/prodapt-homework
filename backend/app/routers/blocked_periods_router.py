@@ -6,7 +6,7 @@ from schemas.doctor_schema import BlockedPeriodCreate
 from services.blocked_period_service import BlockedPeriodService
 from sqlalchemy.orm import Session
 
-router = APIRouter()
+router = APIRouter(tags=["blocked_periods"])
 
 
 @router.get("/blocked-periods", response_model=dict)
@@ -14,7 +14,6 @@ async def get_blocked_periods(
     current_doctor: Doctor = Depends(get_current_doctor),
     db: Session = Depends(get_db),
 ):
-    """Get blocked periods for the authenticated doctor."""
     service = BlockedPeriodService(db)
     periods = service.get_blocked_periods(current_doctor.id)
     return {"status": "success", "data": periods}
@@ -26,7 +25,6 @@ async def create_blocked_period(
     current_doctor: Doctor = Depends(get_current_doctor),
     db: Session = Depends(get_db),
 ):
-    """Create a new blocked period for the authenticated doctor."""
     service = BlockedPeriodService(db)
     period = service.create_blocked_period(current_doctor.id, period_data)
     return {"status": "success", "data": period}
@@ -38,7 +36,6 @@ async def delete_blocked_period(
     current_doctor: Doctor = Depends(get_current_doctor),
     db: Session = Depends(get_db),
 ):
-    """Delete a blocked period for the authenticated doctor."""
     service = BlockedPeriodService(db)
     deleted = service.delete_blocked_period(current_doctor.id, period_id)
     if not deleted:

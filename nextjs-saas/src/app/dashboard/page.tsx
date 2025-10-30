@@ -25,9 +25,7 @@ export default function DashboardPage() {
       const data = await apiClient.getDoctorAppointments({ 
         from: from || undefined, 
         to: to || undefined, 
-        status: status || undefined,
-        limit: 100,
-        offset: 0 
+        status: status || undefined
       });
       
       setAppointments(data.data.appointments);

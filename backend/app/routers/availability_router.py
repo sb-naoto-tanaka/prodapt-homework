@@ -5,7 +5,7 @@ from lib.database import get_db
 from services.availability_service import AvailabilityService
 from sqlalchemy.orm import Session
 
-router = APIRouter()
+router = APIRouter(tags=["availability"])
 
 
 @router.get("/availability", response_model=dict)
@@ -15,7 +15,6 @@ async def get_availability(
     to_date: date = Query(..., alias="to"),
     db: Session = Depends(get_db),
 ):
-    """Get doctor's availability for a date range."""
     service = AvailabilityService(db)
     availability = service.get_doctor_availability(doctor_id, from_date, to_date)
 
