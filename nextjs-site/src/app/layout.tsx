@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Doctor Appointment Booking",
+  title: "Doctor Booking Site",
   description: "Book your medical appointment online",
 };
 

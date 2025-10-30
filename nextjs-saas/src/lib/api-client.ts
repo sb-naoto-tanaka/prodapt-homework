@@ -101,7 +101,7 @@ export const apiClient = {
   },
 
   async updateAppointmentStatus(id: number, status: string): Promise<Appointment> {
-    return apiRequest<Appointment>(`/doctor/appointments/${id}/status`, {
+    return apiRequest<Appointment>(`/appointments/${id}`, {
       method: 'PUT',
       body: JSON.stringify({ status }),
     });
