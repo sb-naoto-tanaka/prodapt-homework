@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from lib.auth import get_current_doctor
 from lib.database import get_db
 from models.doctor import Doctor
@@ -30,3 +30,19 @@ async def create_blocked_period(
     service = BlockedPeriodService(db)
     period = service.create_blocked_period(current_doctor.id, period_data)
     return {"status": "success", "data": period}
+
+
+@router.delete("/blocked-periods/{period_id}")
+async def delete_blocked_period(
+    period_id: int,
+    current_doctor: Doctor = Depends(get_current_doctor),
+    db: Session = Depends(get_db),
+):
+    """Delete a blocked period for the authenticated doctor."""
+    service = BlockedPeriodService(db)
+    deleted = service.delete_blocked_period(current_doctor.id, period_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Blocked period not found"
+        )
+    return {"status": "success", "message": "Blocked period deleted successfully."}

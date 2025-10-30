@@ -6,7 +6,7 @@ import { Button } from "@/components/atoms/shadcn/button";
 import { Input } from "@/components/atoms/shadcn/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/atoms/shadcn/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/atoms/shadcn/table";
-import type { AvailabilitySlot } from "@/types/availability";
+import type { AvailabilitySlot } from "@/types/availability-slot";
 import { apiClient } from "@/lib/api-client";
 
 const WEEKDAY_OPTIONS = [
@@ -32,7 +32,7 @@ export function AvailabilitySettingsForm() {
   const loadAvailabilitySlots = async () => {
     try {
       const existingSlots = await apiClient.getMyAvailabilitySlots();
-      setSlots(existingSlots);
+      setSlots(existingSlots.data || []);
     } catch (error) {
       console.error('Failed to load availability slots:', error);
       // Initialize with empty array if loading fails

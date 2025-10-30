@@ -3,7 +3,7 @@ import type { Appointment, AppointmentStatus } from '@/types/appointment';
 import { apiClient } from '@/lib/api-client';
 
 type Props = {
-  readonly items: Appointment[];
+  readonly items?: Appointment[];
   readonly onRefresh?: () => void;
 };
 
@@ -22,13 +22,13 @@ function getStatusBadgeClass(status: AppointmentStatus): string {
   }
 }
 
-export function AppointmentTable({ items, onRefresh }: Props) {
+export function AppointmentTable({ items = [], onRefresh }: Props) {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   async function changeStatus(id: number, status: AppointmentStatus) {
     setUpdatingId(id);
     try {
-      await apiClient.patchAppointmentStatus(id, { status });
+      await apiClient.updateAppointmentStatus(id, status);
       onRefresh?.();
     } catch (err) {
       console.error(err);

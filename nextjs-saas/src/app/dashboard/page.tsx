@@ -1,36 +1,65 @@
 "use client";
-import { useState } from 'react';
-import { ReactQueryProvider } from '@/components/providers/ReactQueryProvider';
-import { useQuery } from '@tanstack/react-query';
+
+import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api-client';
 import { AppointmentTable } from '@/components/organisms/AppointmentTable';
 import { Header } from '@/components/molecules/Header';
+import type { Appointment } from '@/types/appointment';
 
-function DashboardInner() {
+export default function DashboardPage() {
   const [from, setFrom] = useState<string>('');
   const [to, setTo] = useState<string>('');
   const [status, setStatus] = useState<string>('');
 
-  const { data, isPending, refetch, error } = useQuery({
-    queryKey: ['doctorAppointments', { from: from || null, to: to || null, status: status || null }],
-    queryFn: () => apiClient.getDoctorAppointments({ 
-      from: from || null, 
-      to: to || null, 
-      status: status || null,
-      limit: 100,
-      offset: 0 
-    }),
-  });
+  // Data and loading states
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load appointments data
+  const loadAppointments = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      
+      const data = await apiClient.getDoctorAppointments({ 
+        from: from || undefined, 
+        to: to || undefined, 
+        status: status || undefined,
+        limit: 100,
+        offset: 0 
+      });
+      
+      setAppointments(data.data.appointments);
+    } catch (err) {
+      console.error('Failed to load appointments:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load appointments');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Load initial data
+  useEffect(() => {
+    loadAppointments();
+  }, [from, to, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleApplyFilters = () => {
-    refetch().catch(console.error);
+    loadAppointments();
   };
 
   const handleClearFilters = () => {
     setFrom('');
     setTo('');
     setStatus('');
-    refetch().catch(console.error);
+    // Load appointments without filters after clearing
+    setTimeout(() => {
+      loadAppointments();
+    }, 0);
+  };
+
+  const handleRefresh = () => {
+    loadAppointments();
   };
 
   return (
@@ -117,12 +146,12 @@ function DashboardInner() {
                 if (error) {
                   return (
                     <div className="text-center py-8 text-red-600">
-                      Error loading appointments: {error instanceof Error ? error.message : 'Unknown error'}
+                      Error loading appointments: {error}
                     </div>
                   );
                 }
                 
-                if (isPending) {
+                if (isLoading) {
                   return (
                     <div className="text-center py-8 text-gray-500">
                       Loading appointments...
@@ -132,8 +161,8 @@ function DashboardInner() {
                 
                 return (
                   <AppointmentTable 
-                    items={data?.appointments ?? []} 
-                    onRefresh={() => { refetch().catch(console.error); }} 
+                    items={appointments} 
+                    onRefresh={handleRefresh} 
                   />
                 );
               })()}
@@ -142,13 +171,5 @@ function DashboardInner() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function DashboardPage() {
-  return (
-    <ReactQueryProvider>
-      <DashboardInner />
-    </ReactQueryProvider>
   );
 }

@@ -60,3 +60,19 @@ class BlockedPeriodService:
             }
             for period in periods
         ]
+
+    def delete_blocked_period(self, doctor_id: int, period_id: int) -> bool:
+        # Check if doctor exists
+        doctor = self.doctor_repo.get_by_id(doctor_id)
+        if not doctor:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail=DOCTOR_NOT_FOUND_MSG
+            )
+
+        period = self.blocked_period_repo.get_by_id(period_id)
+        if not period or period.doctor_id != doctor_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Blocked period not found"
+            )
+
+        return self.blocked_period_repo.delete(period_id)

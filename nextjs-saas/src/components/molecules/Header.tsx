@@ -12,7 +12,7 @@ export function Header({ currentPage }: HeaderProps) {
 
   const handleLogout = () => {
     localStorage.removeItem('access_token');
-    router.push('/login');
+    router.push('/');
   };
 
   const navigateTo = (path: string) => {

@@ -27,6 +27,11 @@ class BlockedPeriodRepository:
             .all()
         )
 
+    def get_by_id(self, period_id: int) -> BlockedPeriod | None:
+        return (
+            self.db.query(BlockedPeriod).filter(BlockedPeriod.id == period_id).first()
+        )
+
     def get_overlapping_periods(
         self, doctor_id: int, start_time: datetime, end_time: datetime
     ) -> List[BlockedPeriod]:
@@ -53,3 +58,13 @@ class BlockedPeriodRepository:
             )
             .all()
         )
+
+    def delete(self, period_id: int) -> bool:
+        period = (
+            self.db.query(BlockedPeriod).filter(BlockedPeriod.id == period_id).first()
+        )
+        if period:
+            self.db.delete(period)
+            self.db.commit()
+            return True
+        return False

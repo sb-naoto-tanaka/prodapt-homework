@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from 'react';
-import { ReactQueryProvider } from '@/components/providers/ReactQueryProvider';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
 import { apiClient } from '@/lib/api-client';
 import { Header } from '@/components/molecules/Header';
 import type { AvailabilitySlot } from '@/types/availability-slot';
-import type { BlockedPeriod, BlockedPeriodCreate } from '@/types/blocked-period';
+import type { BlockedPeriod } from '@/types/blocked-period';
 
 const WEEKDAYS = [
   { id: 1, name: 'Monday' },
@@ -18,86 +16,55 @@ const WEEKDAYS = [
   { id: 0, name: 'Sunday' },
 ];
 
-function AvailabilitySettingsInner() {
-  const queryClient = useQueryClient();
+export default function AvailabilitySettingsPage() {
+  // Loading states
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isAddingBlocked, setIsAddingBlocked] = useState(false);
+  const [isDeletingBlocked, setIsDeletingBlocked] = useState<number | null>(null);
   
-  // State for weekly availability
+  // Data states
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
+  const [blockedPeriods, setBlockedPeriods] = useState<BlockedPeriod[]>([]);
   
-  // State for blocked periods
+  // Form states for blocked periods
   const [blockedStartDate, setBlockedStartDate] = useState('');
   const [blockedStartTime, setBlockedStartTime] = useState('');
   const [blockedEndDate, setBlockedEndDate] = useState('');
   const [blockedEndTime, setBlockedEndTime] = useState('');
   const [blockedReason, setBlockedReason] = useState('');
 
-  // Load availability slots
-  const { isPending: isLoadingAvailability } = useQuery({
-    queryKey: ['availabilitySlots'],
-    queryFn: async () => {
-      const data = await apiClient.getMyAvailabilitySlots();
-      setSlots(data);
-      return data;
-    },
-  });
+  // Load initial data
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setIsLoading(true);
+        const [slotsData, blockedData] = await Promise.all([
+          apiClient.getMyAvailabilitySlots(),
+          apiClient.getBlockedPeriods(),
+        ]);
+        setSlots(Array.isArray(slotsData.data) ? slotsData.data : []);
+        setBlockedPeriods(Array.isArray(blockedData.data) ? blockedData.data : []);
+      } catch (error) {
+        console.error('Failed to load data:', error);
+        alert('Failed to load data');
+        // Set empty arrays on error
+        setSlots([]);
+        setBlockedPeriods([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  // Load blocked periods
-  const { data: blockedPeriods, isLoading: isLoadingBlocked } = useQuery({
-    queryKey: ['blockedPeriods'],
-    queryFn: () => apiClient.getBlockedPeriods(),
-  });
-
-  // Save availability mutation
-  const saveAvailabilityMutation = useMutation({
-    mutationFn: (slots: AvailabilitySlot[]) => apiClient.updateMyAvailabilitySlots(slots),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['availabilitySlots'] }).catch(console.error);
-      alert('Availability settings saved successfully!');
-    },
-    onError: (error) => {
-      console.error('Failed to save availability:', error);
-      alert('Failed to save availability settings');
-    },
-  });
-
-  // Add blocked period mutation
-  const addBlockedPeriodMutation = useMutation({
-    mutationFn: (period: BlockedPeriodCreate) => apiClient.createBlockedPeriod(period),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['blockedPeriods'] }).catch(console.error);
-      setBlockedStartDate('');
-      setBlockedStartTime('');
-      setBlockedEndDate('');
-      setBlockedEndTime('');
-      setBlockedReason('');
-      alert('Blocked period added successfully!');
-    },
-    onError: (error) => {
-      console.error('Failed to add blocked period:', error);
-      alert('Failed to add blocked period');
-    },
-  });
-
-  // Delete blocked period mutation
-  const deleteBlockedPeriodMutation = useMutation({
-    mutationFn: (id: number) => apiClient.deleteBlockedPeriod(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['blockedPeriods'] }).catch(console.error);
-      alert('Blocked period deleted successfully!');
-    },
-    onError: (error) => {
-      console.error('Failed to delete blocked period:', error);
-      alert('Failed to delete blocked period');
-    },
-  });
+    loadData();
+  }, []);
 
   const handleWeekdayToggle = (weekday: number) => {
-    const currentSlots = slots || [];
-    const existingSlot = currentSlots.find(slot => slot.weekday === weekday);
+    const existingSlot = slots.find(slot => slot.weekday === weekday);
     
     if (existingSlot) {
       // Remove the slot
-      setSlots(currentSlots.filter(slot => slot.weekday !== weekday));
+      setSlots(slots.filter(slot => slot.weekday !== weekday));
     } else {
       // Add new slot with default times
       const newSlot: AvailabilitySlot = {
@@ -106,46 +73,82 @@ function AvailabilitySettingsInner() {
         end_time: '17:00:00',
         slot_minutes: 30,
       };
-      setSlots([...currentSlots, newSlot]);
+      setSlots([...slots, newSlot]);
     }
   };
 
   const updateSlotTime = (weekday: number, field: 'start_time' | 'end_time', value: string) => {
-    const currentSlots = slots || [];
-    setSlots(currentSlots.map(slot => 
+    setSlots(slots.map(slot => 
       slot.weekday === weekday 
         ? { ...slot, [field]: value + ':00' }
         : slot
     ));
   };
 
-  const handleSaveAvailability = () => {
-    saveAvailabilityMutation.mutate(slots || []);
+  const handleSaveAvailability = async () => {
+    try {
+      setIsSaving(true);
+      await apiClient.updateMyAvailabilitySlots(slots);
+      alert('Availability settings saved successfully!');
+    } catch (error) {
+      console.error('Failed to save availability:', error);
+      alert('Failed to save availability settings');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleAddBlockedPeriod = () => {
+  const handleAddBlockedPeriod = async () => {
     if (!blockedStartDate || !blockedStartTime || !blockedEndDate || !blockedEndTime) {
       alert('Please fill in all required fields');
       return;
     }
 
-    const startsAt = `${blockedStartDate}T${blockedStartTime}:00`;
-    const endsAt = `${blockedEndDate}T${blockedEndTime}:00`;
+    try {
+      setIsAddingBlocked(true);
+      const startsAt = `${blockedStartDate}T${blockedStartTime}:00`;
+      const endsAt = `${blockedEndDate}T${blockedEndTime}:00`;
 
-    addBlockedPeriodMutation.mutate({
-      starts_at: startsAt,
-      ends_at: endsAt,
-      reason: blockedReason || undefined,
-    });
-  };
+      const newPeriod = await apiClient.createBlockedPeriod({
+        starts_at: startsAt,
+        ends_at: endsAt,
+        reason: blockedReason || undefined,
+      });
 
-  const handleDeleteBlockedPeriod = (id: number) => {
-    if (confirm('Are you sure you want to delete this blocked period?')) {
-      deleteBlockedPeriodMutation.mutate(id);
+      setBlockedPeriods([...blockedPeriods, newPeriod.data]);
+      setBlockedStartDate('');
+      setBlockedStartTime('');
+      setBlockedEndDate('');
+      setBlockedEndTime('');
+      setBlockedReason('');
+      alert('Blocked period added successfully!');
+    } catch (error) {
+      console.error('Failed to add blocked period:', error);
+      alert('Failed to add blocked period');
+    } finally {
+      setIsAddingBlocked(false);
     }
   };
 
-  if (isLoadingAvailability || isLoadingBlocked) {
+  const handleDeleteBlockedPeriod = async (id: number) => {
+    if (!confirm('Are you sure you want to delete this blocked period?')) {
+      return;
+    }
+
+    try {
+      setIsDeletingBlocked(id);
+      await apiClient.deleteBlockedPeriod(id);
+      setBlockedPeriods(blockedPeriods.filter(period => period.id !== id));
+      alert('Blocked period deleted successfully!');
+    } catch (error) {
+      console.error('Failed to delete blocked period:', error);
+      alert('Failed to delete blocked period');
+    } finally {
+      setIsDeletingBlocked(null);
+    }
+  };
+
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header currentPage="availability-settings" />
@@ -175,7 +178,7 @@ function AvailabilitySettingsInner() {
             
             <div className="space-y-4">
               {WEEKDAYS.map((day) => {
-                const slot = (slots || []).find(s => s.weekday === day.id);
+                const slot = slots.find(s => s.weekday === day.id);
                 const isEnabled = !!slot;
                 
                 return (
@@ -192,31 +195,28 @@ function AvailabilitySettingsInner() {
                         {day.name}
                       </label>
                     </div>
-                    
-                    {isEnabled && (
-                      <div className="flex items-center space-x-4">
-                        <div>
-                          <label htmlFor={`start-time-${day.id}`} className="block text-xs text-gray-500 mb-1">Start Time</label>
-                          <input
-                            id={`start-time-${day.id}`}
-                            type="time"
-                            value={slot?.start_time.slice(0, 5) || '09:00'}
-                            onChange={(e) => updateSlotTime(day.id, 'start_time', e.target.value)}
-                            className="border rounded px-2 py-1 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor={`end-time-${day.id}`} className="block text-xs text-gray-500 mb-1">End Time</label>
-                          <input
-                            id={`end-time-${day.id}`}
-                            type="time"
-                            value={slot?.end_time.slice(0, 5) || '17:00'}
-                            onChange={(e) => updateSlotTime(day.id, 'end_time', e.target.value)}
-                            className="border rounded px-2 py-1 text-sm"
-                          />
-                        </div>
+                    <div className="flex items-center space-x-4">
+                      <div>
+                        <label htmlFor={`start-time-${day.id}`} className="block text-xs text-gray-500 mb-1">Start Time</label>
+                        <input
+                          id={`start-time-${day.id}`}
+                          type="time"
+                          value={slot?.start_time.slice(0, 5) || '09:00'}
+                          onChange={(e) => updateSlotTime(day.id, 'start_time', e.target.value)}
+                          className="border rounded px-2 py-1 text-sm"
+                        />
                       </div>
-                    )}
+                      <div>
+                        <label htmlFor={`end-time-${day.id}`} className="block text-xs text-gray-500 mb-1">End Time</label>
+                        <input
+                          id={`end-time-${day.id}`}
+                          type="time"
+                          value={slot?.end_time.slice(0, 5) || '17:00'}
+                          onChange={(e) => updateSlotTime(day.id, 'end_time', e.target.value)}
+                          className="border rounded px-2 py-1 text-sm"
+                        />
+                      </div>
+                    </div>
                   </div>
                 );
               })}
@@ -225,10 +225,10 @@ function AvailabilitySettingsInner() {
             <div className="mt-6">
               <button
                 onClick={handleSaveAvailability}
-                disabled={saveAvailabilityMutation.isPending}
+                disabled={isSaving}
                 className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
               >
-                {saveAvailabilityMutation.isPending ? 'Saving...' : 'Save Settings'}
+                {isSaving ? 'Saving...' : 'Save Settings'}
               </button>
             </div>
           </div>
@@ -296,10 +296,10 @@ function AvailabilitySettingsInner() {
               <div className="mt-4">
                 <button
                   onClick={handleAddBlockedPeriod}
-                  disabled={addBlockedPeriodMutation.isPending}
+                  disabled={isAddingBlocked}
                   className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50"
                 >
-                  {addBlockedPeriodMutation.isPending ? 'Adding...' : 'Add Blocked Period'}
+                  {isAddingBlocked ? 'Adding...' : 'Add Blocked Period'}
                 </button>
               </div>
             </div>
@@ -307,7 +307,7 @@ function AvailabilitySettingsInner() {
             {/* Blocked Periods List */}
             <div>
               <h3 className="text-md font-medium text-gray-800 mb-4">Current Blocked Periods</h3>
-              {blockedPeriods && blockedPeriods.length > 0 ? (
+              {blockedPeriods.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
@@ -319,8 +319,8 @@ function AvailabilitySettingsInner() {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {blockedPeriods.map((period: BlockedPeriod) => (
-                        <tr key={period.id}>
+                      {blockedPeriods.map((period: BlockedPeriod, index: number) => (
+                        <tr key={period.id || `blocked-${index}`}>
                           <td className="px-4 py-2 text-sm text-gray-700">
                             {new Date(period.starts_at).toLocaleString()}
                           </td>
@@ -333,10 +333,10 @@ function AvailabilitySettingsInner() {
                           <td className="px-4 py-2 text-sm text-gray-700">
                             <button
                               onClick={() => handleDeleteBlockedPeriod(period.id!)}
-                              disabled={deleteBlockedPeriodMutation.isPending}
+                              disabled={isDeletingBlocked === period.id}
                               className="px-3 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700 disabled:opacity-50"
                             >
-                              Delete
+                              {isDeletingBlocked === period.id ? 'Deleting...' : 'Delete'}
                             </button>
                           </td>
                         </tr>
@@ -352,13 +352,5 @@ function AvailabilitySettingsInner() {
         </div>
       </div>
     </div>
-  );
-}
-
-export default function AvailabilitySettingsPage() {
-  return (
-    <ReactQueryProvider>
-      <AvailabilitySettingsInner />
-    </ReactQueryProvider>
   );
 }
