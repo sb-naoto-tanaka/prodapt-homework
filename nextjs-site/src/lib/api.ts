@@ -1,8 +1,7 @@
-import type { AvailableSlot, AppointmentRequest, AppointmentResponse } from '@/types/booking';
+import type { AvailableSlot, AppointmentRequest, AppointmentResponse } from '@/types/availability';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8010';
 
-// Get available slots from the API
 export async function getAvailableSlots(
   doctorId: number = 1,
   fromDate?: string,

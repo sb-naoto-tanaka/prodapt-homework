@@ -5,20 +5,28 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getAvailableSlots, createAppointment } from "@/lib/booking-api";
-import type { AvailableSlot, AppointmentRequest } from "@/types/booking";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getAvailableSlots, createAppointment } from "@/lib/api";
+import type { AvailableSlot, AppointmentRequest } from "@/types/availability";
 
-function isoDate(d: Date) {
+const isoDate = (d: Date) => {
   return d.toISOString().slice(0, 10);
 }
 
-function addDays(dateStr: string, days: number) {
+const addDays = (dateStr: string, days: number) => {
   const d = new Date(dateStr + "T00:00:00");
   d.setDate(d.getDate() + days);
   return isoDate(d);
 }
 
-function formatSlot(slot: AvailableSlot) {
+const formatSlot = (slot: AvailableSlot) => {
   const d = new Date(slot.datetime);
   if (Number.isNaN(d.getTime())) return `${slot.date} ${slot.time}`;
   return d.toLocaleString(undefined, {
@@ -32,7 +40,7 @@ function formatSlot(slot: AvailableSlot) {
 
 export default function BookingPage() {
   const today = useMemo(() => isoDate(new Date()), []);
-  const defaultEnd = useMemo(() => addDays(today, 7), [today]);
+  const defaultEnd = useMemo(() => addDays(today, 3), [today]);
 
   const [startDate, setStartDate] = useState<string>(today);
   const [endDate, setEndDate] = useState<string>(defaultEnd);
@@ -45,9 +53,8 @@ export default function BookingPage() {
   const [patientName, setPatientName] = useState("");
   const [patientEmail, setPatientEmail] = useState("");
   const [booking, setBooking] = useState(false);
-  const [success, setSuccess] = useState(false);
 
-  // Load slots (mock or API)
+  // Load slots (API)
   const load = async (fromDate?: string, toDate?: string) => {
     setLoading(true);
     setError(null);
@@ -65,32 +72,6 @@ export default function BookingPage() {
   useEffect(() => {
     load(startDate, endDate);
   }, [startDate, endDate]);
-
-  // Filter slots within date range
-  const filteredByRange = useMemo(() => {
-    const s = new Date(startDate + "T00:00:00");
-    const e = new Date(endDate + "T23:59:59");
-    return availableSlots.filter((slot) => {
-      const dt = new Date(slot.datetime);
-      return dt >= s && dt <= e;
-    });
-  }, [availableSlots, startDate, endDate]);
-
-  // Group by date
-  const grouped = useMemo(() => {
-    const map = new Map<string, AvailableSlot[]>();
-    for (const slot of filteredByRange) {
-      const day = slot.date;
-      if (!map.has(day)) map.set(day, []);
-      map.get(day)!.push(slot);
-    }
-    // Sort slots per day
-    for (const [k, arr] of map.entries()) {
-      arr.sort((a, b) => a.datetime.localeCompare(b.datetime));
-      map.set(k, arr);
-    }
-    return map;
-  }, [filteredByRange]);
 
   const handleSearch = async () => {
     // Basic validation
@@ -117,11 +98,7 @@ export default function BookingPage() {
     setSelectedSlot(slot);
     setPatientName("");
     setPatientEmail("");
-    setSuccess(false);
     setError(null);
-    // scroll to form (optional)
-    const el = document.getElementById("booking-form");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const handleConfirm = async () => {
@@ -142,12 +119,6 @@ export default function BookingPage() {
       const starts_at = selectedSlot.datetime;
       const startsDate = new Date(starts_at);
       const endsDate = new Date(startsDate.getTime() + 30 * 60 * 1000); // Add 30 minutes
-      
-      console.log('Selected slot datetime:', starts_at);
-      console.log('Starts date object:', startsDate);
-      console.log('Ends date object:', endsDate);
-      console.log('Starts ISO:', startsDate.toISOString());
-      console.log('Ends ISO:', endsDate.toISOString());
 
       const appointment: AppointmentRequest = {
         doctor_id: 1, // Default to doctor ID 1
@@ -161,7 +132,15 @@ export default function BookingPage() {
 
       // optimistic: remove slot locally
       setAvailableSlots((prev) => prev.filter((s) => s.datetime !== selectedSlot.datetime));
-      setSuccess(true);
+
+      // シンプルなalertに変更
+      window.alert("Appointment booked successfully!");
+      
+      // フォームをリセット
+      setSelectedSlot(null);
+      setPatientName("");
+      setPatientEmail("");
+
     } catch (err: unknown) {
       console.error(err);
         // If backend returns 409 conflict, show specific message and refresh
@@ -178,52 +157,27 @@ export default function BookingPage() {
     }
   };
 
-  if (success && selectedSlot) {
-    return (
-      <div className="container mx-auto py-16 px-4">
-        <div className="max-w-md mx-auto">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-center text-green-600">✅ 予約が確定しました</CardTitle>
-            </CardHeader>
-            <CardContent className="text-center space-y-4">
-              <p>予約は正常に完了しました。</p>
-              <div className="bg-green-50 p-4 rounded-lg">
-                <p><strong>日時:</strong> {formatSlot(selectedSlot)}</p>
-                <p><strong>氏名:</strong> {patientName}</p>
-                <p><strong>メール:</strong> {patientEmail}</p>
-              </div>
-              <Button onClick={() => { setSuccess(false); setSelectedSlot(null); load(startDate, endDate); }} variant="outline">
-                別の予約をする
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="container mx-auto py-8 px-4">
       <div className="max-w-4xl mx-auto">
         <Card>
           <CardHeader>
-            <CardTitle className="text-center">📅 予約（期間指定）</CardTitle>
-            <p className="text-center text-gray-600">期間を指定して医師の空き時間を日別に確認し、30分枠を選択して予約します。</p>
+            <CardTitle className="text-center">📅 Appointment</CardTitle>
+            <p className="text-center text-gray-600">Select a date range to check the doctor's available slots and book a 30-minute appointment.</p>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Date range */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
               <div>
-                <Label htmlFor="start">開始日</Label>
+                <Label htmlFor="start">Start Date</Label>
                 <Input id="start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
               <div>
-                <Label htmlFor="end">終了日</Label>
+                <Label htmlFor="end">End Date</Label>
                 <Input id="end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
               <div>
-                <Button onClick={handleSearch} className="w-full">検索</Button>
+                <Button onClick={handleSearch} className="w-full">Search</Button>
               </div>
             </div>
 
@@ -233,66 +187,77 @@ export default function BookingPage() {
 
             {/* Slots table */}
             <div>
-              <h3 className="font-medium mb-2">空き枠一覧</h3>
+              <h3 className="font-medium mb-3">Available Slots</h3>
               {loading ? (
-                <div className="py-6 text-center text-gray-500">読み込み中...</div>
+                <div className="py-6 text-center text-gray-500">Loading...</div>
+              ) : availableSlots.length === 0 ? (
+                <div className="text-sm text-gray-600 text-center py-6">No available slots found for the selected period.</div>
               ) : (
-                <div className="space-y-4">
-                  {Array.from(grouped.keys()).length === 0 ? (
-                    <div className="text-sm text-gray-600">指定期間内に空き枠が見つかりません。</div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {Array.from(grouped.entries()).map(([day, slots]) => (
-                        <div key={day} className="bg-gray-50 p-3 rounded">
-                          <div className="font-medium mb-2">{new Date(day + "T00:00:00").toLocaleDateString()}</div>
-                          <div className="flex flex-wrap gap-2">
-                            {slots.map((s) => (
-                              <button
-                                key={s.datetime}
-                                className={`px-3 py-1 rounded border text-sm ${selectedSlot?.datetime === s.datetime ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800'}`}
-                                onClick={() => handleSelectSlot(s)}
-                              >
-                                {s.time}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                <div className="border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Time</TableHead>
+                        <TableHead className="text-center">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {availableSlots.map((slot) => (
+                        <TableRow 
+                          key={slot.datetime}
+                          className={selectedSlot?.datetime === slot.datetime ? "bg-blue-50" : ""}
+                        >
+                          <TableCell>{slot.date}</TableCell>
+                          <TableCell>{slot.time}</TableCell>
+                          <TableCell className="text-center">
+                            <Button
+                              size="sm"
+                              variant={selectedSlot?.datetime === slot.datetime ? "default" : "outline"}
+                              onClick={() => handleSelectSlot(slot)}
+                            >
+                              {selectedSlot?.datetime === slot.datetime ? "Selected" : "Select"}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </div>
-                  )}
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </div>
 
             {/* Booking form */}
+            {selectedSlot && (
             <div id="booking-form" className="bg-white p-4 rounded border">
-              <h4 className="font-medium mb-3">予約情報</h4>
+              <h4 className="font-medium mb-3">Booking Information</h4>
               <div className="space-y-3">
                 <div>
-                  <Label>選択中スロット</Label>
-                  <div className="mt-1 text-sm text-gray-700">{selectedSlot ? formatSlot(selectedSlot) : 'スロットを選択してください'}</div>
+                  <Label>Selected Slot</Label>
+                  <div className="mt-1 text-sm text-gray-700">{selectedSlot ? formatSlot(selectedSlot) : 'Please select a slot'}</div>
                 </div>
 
                 <div>
-                  <Label htmlFor="name">氏名 *</Label>
+                  <Label htmlFor="name">Name *</Label>
                   <Input id="name" type="text" value={patientName} onChange={(e) => setPatientName(e.target.value)} />
                 </div>
 
                 <div>
-                  <Label htmlFor="email">メールアドレス *</Label>
+                  <Label htmlFor="email">Email Address *</Label>
                   <Input id="email" type="email" value={patientEmail} onChange={(e) => setPatientEmail(e.target.value)} />
                 </div>
 
                 <div className="flex gap-2">
                   <Button onClick={handleConfirm} disabled={booking || !selectedSlot || !patientName || !patientEmail}>
-                    {booking ? '予約中...' : '予約を確定する'}
+                    {booking ? 'Booking...' : 'Confirm Booking'}
                   </Button>
                   <Button variant="outline" onClick={() => { setSelectedSlot(null); setPatientName(''); setPatientEmail(''); setError(null); }}>
-                    キャンセル
+                    Cancel
                   </Button>
                 </div>
               </div>
             </div>
+            )}
           </CardContent>
         </Card>
       </div>
