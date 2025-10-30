@@ -4,8 +4,14 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
+  status: string;
+  data: LoginData;
+}
+
+export interface LoginData {
   access_token: string;
   token_type: string;
+  expires_in: number;
   doctor: Doctor;
 }
 

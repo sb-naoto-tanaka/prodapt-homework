@@ -163,7 +163,7 @@ export default function BookingPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-center">📅 Appointment</CardTitle>
-            <p className="text-center text-gray-600">Select a date range to check the doctor's available slots and book a 30-minute appointment.</p>
+            <p className="text-center text-gray-600">Select a date range to check available slots and book a 30-minute appointment.</p>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Date range */}

@@ -15,10 +15,58 @@ services:
     volumes:
       - doctor_saas_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sample_user -d sample_db"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: doctor_saas_backend
+    ports:
+      - "8010:8010"
+    environment:
+      - DATABASE_URL=postgresql://postgres:password@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8010 --reload
+
+  nextjs-saas:
+    build:
+      context: ./nextjs-saas
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8010
+    container_name: doctor_saas_frontend_saas
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./nextjs-saas:/app
+      - /app/node_modules
+    command: npm run dev
+
+  nextjs-site:
+    build:
+      context: ./nextjs-site
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8010
+    container_name: doctor_saas_frontend_site
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+    volumes:
+      - ./nextjs-site:/app
+      - /app/node_modules
+    command: npm run dev
 
 volumes:
   doctor_saas_db_data:

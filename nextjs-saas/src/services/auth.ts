@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client';
-import type { LoginRequest, Doctor } from '@/types/availability';
+import type { LoginRequest, Doctor } from '@/types/auth';
 
 export class AuthService {
   static async login(credentials: LoginRequest): Promise<Doctor> {
