@@ -120,7 +120,7 @@ class AppointmentService:
 
     def update_appointment_with_auth(
         self, appointment_id: int, update_data: AppointmentUpdate, doctor_id: int
-    ) -> dict:
+    ) -> AppointmentResponse:
         """Update appointment with authentication check."""
         # Check if appointment exists and belongs to doctor
         appointment = self.appointment_repo.get_by_id(appointment_id)
@@ -135,15 +135,7 @@ class AppointmentService:
             )
 
         updated_appointment = self.appointment_repo.update(appointment_id, update_data)
-        return {
-            "id": updated_appointment.id,
-            "doctor_id": updated_appointment.doctor_id,
-            "starts_at": updated_appointment.starts_at.isoformat(),
-            "ends_at": updated_appointment.ends_at.isoformat(),
-            "patient_name": updated_appointment.patient_name,
-            "patient_email": updated_appointment.patient_email,
-            "status": updated_appointment.status.value,
-        }
+        return AppointmentResponse.model_validate(updated_appointment)
 
     def get_doctor_appointments(
         self,

@@ -91,6 +91,7 @@ class AppointmentResponse(BaseModel):
     patient_email: str
     status: AppointmentStatus
     created_at: datetime
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
